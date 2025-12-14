@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block title %}Générer un Quiz IA{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-question-circle"></i> Générateur de Quiz Automatique</h2>
+        <p class="text-muted">Créez des quiz personnalisés adaptés à votre niveau</p>
+        <hr>
+    </div>
+</div>
+
+<!-- Formulaire de génération -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="bi bi-magic"></i> Créer un Nouveau Quiz</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Matière</label>
+                        <select name="subject_id" class="form-select" required>
+                            <option value="">Sélectionner une matière</option>
+                            {% for subject in subjects %}
+                            <option value="{{ subject.id }}">{{ subject.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Difficulté</label>
+                            <select name="difficulty" class="form-select">
+                                <option value="easy">Facile</option>
+                                <option value="medium" selected>Moyen</option>
+                                <option value="hard">Difficile</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nombre de Questions</label>
+                            <input type="number" name="num_questions" class="form-control" value="10" min="5" max="50" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Chapitres (optionnel, séparés par des virgules)</label>
+                        <input type="text" name="chapters" class="form-control" placeholder="Ex: Chapitre 1, Chapitre 2">
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-magic"></i> Générer le Quiz
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5><i class="bi bi-info-circle"></i> Comment ça marche?</h5>
+            </div>
+            <div class="card-body">
+                <p>L'IA génère automatiquement des questions basées sur:</p>
+                <ul class="small">
+                    <li>La matière sélectionnée</li>
+                    <li>Votre niveau de difficulté</li>
+                    <li>Les exercices existants</li>
+                    <li>Les chapitres spécifiés</li>
+                </ul>
+                <hr>
+                <p class="small text-muted">Les quiz sont adaptés à votre profil et peuvent être utilisés pour réviser.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quiz précédents -->
+{% if previous_quizzes %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-clock-history"></i> Quiz Générés Précédemment</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Matière</th>
+                                <th>Titre</th>
+                                <th>Difficulté</th>
+                                <th>Questions</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for quiz in previous_quizzes %}
+                            <tr>
+                                <td>{{ quiz.subject.name }}</td>
+                                <td>{{ quiz.title }}</td>
+                                <td>
+                                    <span class="badge bg-{% if quiz.difficulty == 'easy' %}success{% elif quiz.difficulty == 'medium' %}warning{% else %}danger{% endif %}">
+                                        {{ quiz.get_difficulty_display }}
+                                    </span>
+                                </td>
+                                <td>{{ quiz.total_questions }}</td>
+                                <td>{{ quiz.created_at|date:"d/m/Y H:i" }}</td>
+                                <td>
+                                    <a href="{% url 'dashboard:view_quiz' quiz.id %}" class="btn btn-sm btn-primary">
+                                        <i class="bi bi-eye"></i> Voir
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+
+
+

@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+
+{% block title %}Classifications des Étudiants{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-diagram-3"></i> Classifications des Étudiants</h2>
+        <p class="text-muted">Classification automatique par IA avec explications détaillées</p>
+        <hr>
+    </div>
+</div>
+
+<!-- Filtres -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="GET" class="row">
+                    <div class="col-md-4">
+                        <label class="form-label">Filtrer par Catégorie</label>
+                        <select name="category" class="form-select">
+                            <option value="">Toutes</option>
+                            <option value="performer" {% if current_filter == 'performer' %}selected{% endif %}>⭐ Performant</option>
+                            <option value="fragile" {% if current_filter == 'fragile' %}selected{% endif %}>⚠️ Fragile</option>
+                            <option value="high_risk" {% if current_filter == 'high_risk' %}selected{% endif %}>🔥 Haut Risque</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary">Filtrer</button>
+                        <a href="{% url 'dashboard:student_classifications' %}" class="btn btn-secondary ms-2">Réinitialiser</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Classifications -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-list-ul"></i> Classifications ({{ classifications.count }})</h5>
+            </div>
+            <div class="card-body">
+                {% if classifications %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Étudiant</th>
+                                <th>Catégorie</th>
+                                <th>Score de Risque</th>
+                                <th>Confiance</th>
+                                <th>Dernière Mise à Jour</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for classification in classifications %}
+                            <tr>
+                                <td>
+                                    <strong>{{ classification.student.student_id }}</strong><br>
+                                    <small class="text-muted">{{ classification.student.user.get_full_name|default:classification.student.user.username }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{% if classification.category == 'performer' %}success{% elif classification.category == 'fragile' %}warning{% else %}danger{% endif %} fs-6">
+                                        {{ classification.get_category_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="progress" style="height: 25px;">
+                                        <div class="progress-bar bg-{% if classification.risk_score < 30 %}success{% elif classification.risk_score < 60 %}warning{% else %}danger{% endif %}" 
+                                             role="progressbar" style="width: {{ classification.risk_score }}%">
+                                            {{ classification.risk_score }}%
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">{{ classification.confidence }}%</span>
+                                </td>
+                                <td>{{ classification.updated_at|date:"d/m/Y H:i" }}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#explanationModal{{ classification.id }}">
+                                        <i class="bi bi-info-circle"></i> Détails
+                                    </button>
+                                </td>
+                            </tr>
+                            
+                            <!-- Modal d'explication -->
+                            <div class="modal fade" id="explanationModal{{ classification.id }}" tabindex="-1">
+                                <div class="modal-dialog modal-lg">
+                                    <div class="modal-content">
+                                        <div class="modal-header bg-{% if classification.category == 'performer' %}success{% elif classification.category == 'fragile' %}warning{% else %}danger{% endif %} text-white">
+                                            <h5 class="modal-title">
+                                                <i class="bi bi-robot"></i> Explication IA - {{ classification.student.student_id }}
+                                            </h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <h6><strong>Classification:</strong></h6>
+                                            <p class="mb-3">
+                                                <span class="badge bg-{% if classification.category == 'performer' %}success{% elif classification.category == 'fragile' %}warning{% else %}danger{% endif %} fs-6">
+                                                    {{ classification.get_category_display }}
+                                                </span>
+                                            </p>
+                                            
+                                            <h6><strong>Explication IA:</strong></h6>
+                                            <p class="mb-3">{{ classification.explanation }}</p>
+                                            
+                                            <hr>
+                                            
+                                            <h6><strong>Facteurs Clés Identifiés:</strong></h6>
+                                            <ul class="list-group mb-3">
+                                                {% for key, value in classification.key_factors.items %}
+                                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                                    <strong>{{ key|title|cut:"_" }}
+                                                        :</strong>
+                                                    <span class="badge bg-primary rounded-pill">{{ value }}</span>
+                                                </li>
+                                                {% endfor %}
+                                            </ul>
+                                            
+                                            <div class="row">
+                                                <div class="col-md-6">
+                                                    <strong>Score de Risque:</strong> {{ classification.risk_score }}%
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <strong>Niveau de Confiance:</strong> {{ classification.confidence }}%
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center">Aucune classification disponible.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+
+

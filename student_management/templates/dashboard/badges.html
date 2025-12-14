@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}Badges et Réalisations{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-trophy"></i> Badges et Réalisations</h2>
+        <p class="text-muted">Débloquez des badges en atteignant vos objectifs!</p>
+        <hr>
+    </div>
+</div>
+
+<!-- Statistiques -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-primary">
+            <div class="card-body text-center">
+                <h1 class="display-4">{{ earned_count }}</h1>
+                <p class="mb-0">Badges Obtenus</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-success">
+            <div class="card-body text-center">
+                <h1 class="display-4">{{ total_badges }}</h1>
+                <p class="mb-0">Total Badges</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-info">
+            <div class="card-body text-center">
+                <h1 class="display-4">{{ completion_rate }}%</h1>
+                <p class="mb-0">Progression</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Badges obtenus -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5><i class="bi bi-check-circle"></i> Badges Obtenus</h5>
+            </div>
+            <div class="card-body">
+                {% if earned_badges %}
+                <div class="row">
+                    {% for student_badge in earned_badges %}
+                    <div class="col-md-3 mb-3">
+                        <div class="card border-success h-100">
+                            <div class="card-body text-center">
+                                <i class="bi {{ student_badge.badge.icon }} text-{{ student_badge.badge.color }}" style="font-size: 3rem;"></i>
+                                <h5 class="mt-2">{{ student_badge.badge.name }}</h5>
+                                <p class="text-muted small">{{ student_badge.badge.description }}</p>
+                                <small class="text-muted">Obtenu le {{ student_badge.earned_at|date:"d/m/Y" }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">Aucun badge obtenu pour le moment. Continuez vos efforts!</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tous les badges -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-list-ul"></i> Tous les Badges Disponibles</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for badge in all_badges %}
+                    <div class="col-md-3 mb-3">
+                        <div class="card h-100 {% if badge.id in earned_badge_ids %}border-success{% else %}border-secondary opacity-50{% endif %}">
+                            <div class="card-body text-center">
+                                <i class="bi {{ badge.icon }} text-{{ badge.color }}" style="font-size: 3rem;"></i>
+                                <h5 class="mt-2">{{ badge.name }}</h5>
+                                <p class="text-muted small">{{ badge.description }}</p>
+                                <small class="text-info"><i class="bi bi-info-circle"></i> {{ badge.criteria }}</small>
+                                {% if badge.id in earned_badge_ids %}
+                                <span class="badge bg-success mt-2">Obtenu ✓</span>
+                                {% else %}
+                                <span class="badge bg-secondary mt-2">Non obtenu</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+

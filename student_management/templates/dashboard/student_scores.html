@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+
+{% block title %}Mes Scores{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-trophy"></i> Mes Scores d'Examens</h2>
+        <hr>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>Historique des Scores</h5>
+            </div>
+            <div class="card-body">
+                {% if exam_scores %}
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Examen</th>
+                                <th>Assignment</th>
+                                <th>Midterm</th>
+                                <th>Project</th>
+                                <th>Participation</th>
+                                <th>Score Final</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for score in exam_scores %}
+                            <tr>
+                                <td><strong>{{ score.exam_name }}</strong></td>
+                                <td>{{ score.assignment_score|floatformat:1 }}</td>
+                                <td>{{ score.midterm_score|floatformat:1 }}</td>
+                                <td>{{ score.project_score|floatformat:1 }}</td>
+                                <td>{{ score.participation|floatformat:1 }}</td>
+                                <td>
+                                    <span class="badge {% if score.final_score >= 80 %}bg-success{% elif score.final_score >= 70 %}bg-info{% elif score.final_score >= 60 %}bg-warning{% else %}bg-danger{% endif %} fs-6">
+                                        {{ score.final_score|floatformat:1 }}
+                                    </span>
+                                </td>
+                                <td>{{ score.date_created|date:"d/m/Y" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Graphique des scores -->
+                <div class="mt-4">
+                    <h5>Évolution des Scores</h5>
+                    <canvas id="scoresChart"></canvas>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> Aucun score disponible pour le moment.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if exam_scores %}
+<script>
+    const ctx = document.getElementById('scoresChart').getContext('2d');
+    const examNames = [
+        {% for score in exam_scores %}
+        '{{ score.exam_name }}',
+        {% endfor %}
+    ];
+    const finalScores = [
+        {% for score in exam_scores %}
+        {{ score.final_score }},
+        {% endfor %}
+    ];
+    
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: examNames,
+            datasets: [{
+                label: 'Score Final',
+                data: finalScores,
+                borderColor: 'rgb(75, 192, 192)',
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}
+
+

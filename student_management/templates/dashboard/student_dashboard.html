@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard Étudiant{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-speedometer2"></i> Dashboard - {{ student.student_id }}</h2>
+        <p class="text-muted">Bienvenue, {{ student.user.get_full_name|default:student.user.username }}!</p>
+        <hr>
+    </div>
+</div>
+
+<!-- Statistiques -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-trophy"></i> Score Moyen</h5>
+                <h2>{{ avg_score }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-check-circle"></i> Taux de Présence</h5>
+                <h2>{{ attendance_rate }}%</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-calendar-event"></i> Créneaux</h5>
+                <h2>{{ schedules.count }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <h5 class="card-title"><i class="bi bi-clock"></i> Heures d'Étude</h5>
+                <h2>{{ total_study_hours }}h</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scores récents -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="bi bi-trophy"></i> Scores d'Examens Récents</h5>
+            </div>
+            <div class="card-body">
+                {% if exam_scores %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Examen</th>
+                                <th>Score Final</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for score in exam_scores|slice:":5" %}
+                            <tr>
+                                <td>{{ score.exam_name }}</td>
+                                <td>
+                                    <span class="badge {% if score.final_score >= 70 %}bg-success{% elif score.final_score >= 60 %}bg-warning{% else %}bg-danger{% endif %}">
+                                        {{ score.final_score|floatformat:1 }}
+                                    </span>
+                                </td>
+                                <td>{{ score.date_created|date:"d/m/Y" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <a href="{% url 'dashboard:student_scores' %}" class="btn btn-sm btn-primary">
+                    Voir tous les scores <i class="bi bi-arrow-right"></i>
+                </a>
+                {% else %}
+                <p class="text-muted">Aucun score disponible</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Présence récente -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5><i class="bi bi-check-circle"></i> Présence Récente</h5>
+            </div>
+            <div class="card-body">
+                {% if attendances %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for attendance in attendances|slice:":5" %}
+                            <tr>
+                                <td>{{ attendance.date|date:"d/m/Y" }}</td>
+                                <td>
+                                    {% if attendance.present %}
+                                    <span class="badge bg-success">Présent</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Absent</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <a href="{% url 'dashboard:student_attendance' %}" class="btn btn-sm btn-success">
+                    Voir toute la présence <i class="bi bi-arrow-right"></i>
+                </a>
+                {% else %}
+                <p class="text-muted">Aucune donnée de présence</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Créneaux à venir -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-calendar-event"></i> Créneaux à Venir</h5>
+            </div>
+            <div class="card-body">
+                {% if schedules %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Titre</th>
+                                <th>Description</th>
+                                <th>Début</th>
+                                <th>Fin</th>
+                                <th>Lieu</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for schedule in schedules %}
+                            <tr>
+                                <td><strong>{{ schedule.title }}</strong></td>
+                                <td>{{ schedule.description|truncatewords:10 }}</td>
+                                <td>{{ schedule.start_time|date:"d/m/Y H:i" }}</td>
+                                <td>{{ schedule.end_time|date:"d/m/Y H:i" }}</td>
+                                <td>{{ schedule.location|default:"-" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <a href="{% url 'dashboard:student_schedules' %}" class="btn btn-primary">
+                    Voir tous les créneaux <i class="bi bi-arrow-right"></i>
+                </a>
+                {% else %}
+                <p class="text-muted">Aucun créneau programmé</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+

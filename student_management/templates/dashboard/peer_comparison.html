@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block title %}Comparaison avec les Pairs{% endblock %}
+
+{% block extra_css %}
+<style>
+    .comparison-card {
+        transition: transform 0.2s;
+    }
+    .comparison-card:hover {
+        transform: translateY(-5px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-people"></i> Comparaison avec les Pairs</h2>
+        <p class="text-muted">Comparez anonymement vos performances avec les autres étudiants</p>
+        <hr>
+    </div>
+</div>
+
+<!-- Statistiques comparatives -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card comparison-card border-primary">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="bi bi-trophy"></i> Score Moyen</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h2 class="text-primary">{{ student_avg }}%</h2>
+                        <p class="text-muted">Votre moyenne</p>
+                    </div>
+                    <div class="col-6">
+                        <h2 class="text-secondary">{{ all_avg }}%</h2>
+                        <p class="text-muted">Moyenne générale</p>
+                    </div>
+                </div>
+                <div class="progress mt-3" style="height: 25px;">
+                    <div class="progress-bar bg-primary" role="progressbar" style="width: {{ student_avg }}%">
+                        Vous: {{ student_avg }}%
+                    </div>
+                </div>
+                <div class="progress mt-2" style="height: 25px;">
+                    <div class="progress-bar bg-secondary" role="progressbar" style="width: {{ all_avg }}%">
+                        Général: {{ all_avg }}%
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card comparison-card border-success">
+            <div class="card-header bg-success text-white">
+                <h5><i class="bi bi-check-circle"></i> Taux de Présence</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h2 class="text-success">{{ student_attendance_rate }}%</h2>
+                        <p class="text-muted">Votre taux</p>
+                    </div>
+                    <div class="col-6">
+                        <h2 class="text-secondary">{{ all_attendance_rate }}%</h2>
+                        <p class="text-muted">Taux général</p>
+                    </div>
+                </div>
+                <div class="progress mt-3" style="height: 25px;">
+                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ student_attendance_rate }}%">
+                        Vous: {{ student_attendance_rate }}%
+                    </div>
+                </div>
+                <div class="progress mt-2" style="height: 25px;">
+                    <div class="progress-bar bg-secondary" role="progressbar" style="width: {{ all_attendance_rate }}%">
+                        Général: {{ all_attendance_rate }}%
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Percentile -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5><i class="bi bi-graph-up"></i> Votre Classement</h5>
+            </div>
+            <div class="card-body text-center">
+                <h1 class="display-1 text-info">{{ percentile }}<sup>e</sup></h1>
+                <p class="lead">Percentile</p>
+                <p class="text-muted">Vous êtes dans le top {{ percentile }}% des étudiants</p>
+                <div class="progress mt-3" style="height: 30px;">
+                    <div class="progress-bar bg-info progress-bar-striped progress-bar-animated" 
+                         role="progressbar" style="width: {{ percentile }}%">
+                        {{ percentile }}%
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Distribution des scores -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-bar-chart"></i> Distribution des Scores (Tous les étudiants)</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="scoreDistributionChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const ctx = document.getElementById('scoreDistributionChart');
+    if (ctx) {
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Excellent (90-100%)', 'Bien (80-89%)', 'Moyen (70-79%)', 'En dessous (0-69%)'],
+                datasets: [{
+                    label: 'Nombre d\'étudiants',
+                    data: [
+                        {{ score_distribution.excellent }},
+                        {{ score_distribution.good }},
+                        {{ score_distribution.average }},
+                        {{ score_distribution.below_average }}
+                    ],
+                    backgroundColor: [
+                        'rgba(40, 167, 69, 0.8)',
+                        'rgba(0, 123, 255, 0.8)',
+                        'rgba(255, 193, 7, 0.8)',
+                        'rgba(220, 53, 69, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgba(40, 167, 69, 1)',
+                        'rgba(0, 123, 255, 1)',
+                        'rgba(255, 193, 7, 1)',
+                        'rgba(220, 53, 69, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}
+
+
+
+
+

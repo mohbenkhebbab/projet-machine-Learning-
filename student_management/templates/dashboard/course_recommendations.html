@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}Recommandations de Cours{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-film"></i> Recommandations de Cours - Style Netflix</h2>
+        <p class="text-muted">Découvrez des cours et exercices adaptés à votre profil</p>
+        <hr>
+    </div>
+</div>
+
+<!-- Sélection d'algorithme -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <h5>Choisir l'algorithme de recommandation:</h5>
+                <div class="btn-group" role="group">
+                    <a href="?algorithm=hybrid" class="btn btn-{% if current_algorithm == 'hybrid' %}primary{% else %}outline-primary{% endif %}">
+                        <i class="bi bi-diagram-3"></i> Hybride (Recommandé)
+                    </a>
+                    <a href="?algorithm=knn" class="btn btn-{% if current_algorithm == 'knn' %}primary{% else %}outline-primary{% endif %}">
+                        <i class="bi bi-people"></i> KNN - Collaborative Filtering
+                    </a>
+                    <a href="?algorithm=content_based" class="btn btn-{% if current_algorithm == 'content_based' %}primary{% else %}outline-primary{% endif %}">
+                        <i class="bi bi-tags"></i> Content-Based
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recommandations -->
+<div class="row">
+    {% if recommendations %}
+        {% for rec in recommendations %}
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-{% if rec.score >= 80 %}success{% elif rec.score >= 60 %}warning{% else %}info{% endif %} text-white">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">
+                            {% if rec.type == 'course' %}
+                                <i class="bi bi-book"></i> Cours
+                            {% else %}
+                                <i class="bi bi-pencil"></i> Exercice
+                            {% endif %}
+                        </h6>
+                        <span class="badge bg-light text-dark">{{ rec.score|floatformat:0 }}%</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if rec.type == 'course' %}
+                        <h5>{{ rec.item }}</h5>
+                    {% else %}
+                        <h5>{{ rec.exercise.title }}</h5>
+                        <p class="text-muted small">{{ rec.exercise.subject.name }}</p>
+                        <p>{{ rec.exercise.question|truncatewords:20 }}</p>
+                    {% endif %}
+                    <p class="small text-muted">{{ rec.reason }}</p>
+                    <small class="badge bg-secondary">{{ rec.algorithm }}</small>
+                </div>
+                <div class="card-footer">
+                    {% if rec.type == 'course' %}
+                        <a href="#" class="btn btn-sm btn-primary">Voir le cours</a>
+                    {% else %}
+                        <a href="#" class="btn btn-sm btn-primary">Faire l'exercice</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="col-12">
+            <div class="alert alert-info">
+                <h5><i class="bi bi-info-circle"></i> Pas encore de recommandations</h5>
+                <p>Nous avons besoin de plus de données pour générer des recommandations personnalisées. Continuez à utiliser le système!</p>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+
+
+

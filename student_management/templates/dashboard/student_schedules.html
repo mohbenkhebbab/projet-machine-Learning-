@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}Mes Créneaux{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-calendar-event"></i> Mes Créneaux</h2>
+        <hr>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>Tous mes Créneaux</h5>
+            </div>
+            <div class="card-body">
+                {% if schedules %}
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Titre</th>
+                                <th>Description</th>
+                                <th>Date de Début</th>
+                                <th>Date de Fin</th>
+                                <th>Lieu</th>
+                                <th>Créé par</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for schedule in schedules %}
+                            <tr>
+                                <td><strong>{{ schedule.title }}</strong></td>
+                                <td>{{ schedule.description|default:"-" }}</td>
+                                <td>{{ schedule.start_time|date:"d/m/Y H:i" }}</td>
+                                <td>{{ schedule.end_time|date:"d/m/Y H:i" }}</td>
+                                <td>{{ schedule.location|default:"-" }}</td>
+                                <td>{{ schedule.created_by.get_full_name|default:schedule.created_by.username }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> Aucun créneau programmé pour le moment.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+

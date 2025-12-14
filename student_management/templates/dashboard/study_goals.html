@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}Mes Objectifs d'Étude{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-bullseye"></i> Mes Objectifs d'Étude</h2>
+        <hr>
+    </div>
+</div>
+
+<!-- Formulaire de création -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5><i class="bi bi-plus-circle"></i> Créer un Nouvel Objectif</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{% url 'dashboard:create_study_goal' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Titre de l'Objectif</label>
+                        <input type="text" class="form-control" id="title" name="title" required placeholder="Ex: Maîtriser Python">
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Description</label>
+                        <textarea class="form-control" id="description" name="description" rows="3" placeholder="Détails de l'objectif..."></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="target_hours" class="form-label">Heures Cibles</label>
+                            <input type="number" class="form-control" id="target_hours" name="target_hours" min="0" step="0.5" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="deadline" class="form-label">Date Limite (optionnel)</label>
+                            <input type="date" class="form-control" id="deadline" name="deadline">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-circle"></i> Créer l'Objectif
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5><i class="bi bi-info-circle"></i> À Propos des Objectifs</h5>
+            </div>
+            <div class="card-body">
+                <p>Définissez des objectifs d'étude pour rester motivé et suivre votre progression.</p>
+                <ul>
+                    <li><strong>Heures Cibles</strong> : Nombre d'heures que vous souhaitez étudier</li>
+                    <li><strong>Progression</strong> : Suivez votre avancement en temps réel</li>
+                    <li><strong>Date Limite</strong> : Fixez une deadline pour rester motivé</li>
+                </ul>
+                <div class="alert alert-warning">
+                    <i class="bi bi-lightbulb"></i> <strong>Astuce :</strong> Utilisez le Timer Pomodoro pour accumuler vos heures d'étude!
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Liste des objectifs -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-list-ul"></i> Mes Objectifs</h5>
+            </div>
+            <div class="card-body">
+                {% if goals %}
+                <div class="row">
+                    {% for goal in goals %}
+                    <div class="col-md-6 mb-4">
+                        <div class="card {% if goal.completed %}border-success{% endif %}">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="mb-0">
+                                    {% if goal.completed %}
+                                    <span class="badge bg-success me-2">✓ Complété</span>
+                                    {% endif %}
+                                    {{ goal.title }}
+                                </h6>
+                                {% if goal.deadline %}
+                                <small class="text-muted">{{ goal.deadline|date:"d/m/Y" }}</small>
+                                {% endif %}
+                            </div>
+                            <div class="card-body">
+                                {% if goal.description %}
+                                <p class="text-muted">{{ goal.description }}</p>
+                                {% endif %}
+                                
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <span>Progression</span>
+                                        <span><strong>{{ goal.current_hours|floatformat:1 }}h / {{ goal.target_hours|floatformat:1 }}h</strong></span>
+                                    </div>
+                                    <div class="progress" style="height: 25px;">
+                                        <div class="progress-bar {% if goal.completed %}bg-success{% else %}bg-primary{% endif %}" 
+                                             role="progressbar" 
+                                             style="width: {{ goal.progress_percentage }}%"
+                                             aria-valuenow="{{ goal.progress_percentage }}" 
+                                             aria-valuemin="0" 
+                                             aria-valuemax="100">
+                                            {{ goal.progress_percentage|floatformat:0 }}%
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <form method="post" action="{% url 'dashboard:update_study_goal' goal.id %}" class="mb-2">
+                                    {% csrf_token %}
+                                    <div class="input-group">
+                                        <input type="number" 
+                                               class="form-control" 
+                                               name="current_hours" 
+                                               value="{{ goal.current_hours }}" 
+                                               min="0" 
+                                               max="{{ goal.target_hours }}" 
+                                               step="0.5"
+                                               required>
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="bi bi-arrow-up-circle"></i> Mettre à jour
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> Aucun objectif défini. Créez votre premier objectif ci-dessus!
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+

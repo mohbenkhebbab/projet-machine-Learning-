@@ -1,0 +1,473 @@
+{% extends 'base.html' %}
+
+{% block title %}Visualisation des Algorithmes ML{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-graph-up"></i> Visualisation des Algorithmes ML</h2>
+        <hr>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-lg-4 mb-3">
+        <div class="card h-100">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="bi bi-database"></i> Dataset</h5>
+            </div>
+            <div class="card-body">
+                <p class="mb-1"><strong>Lignes:</strong> {{ dataset_meta.rows|default:0 }}</p>
+                <p class="mb-1"><strong>Features:</strong> {{ dataset_meta.features|default:0 }}</p>
+                <p class="mb-0"><strong>Train/Test:</strong> {{ current_train_ratio|floatformat:2 }} / {{ dataset_meta.test_ratio|default:0.2 }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4 mb-3">
+        <div class="card h-100">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-star-fill"></i> Meilleur Modèle Régression</h5>
+            </div>
+            <div class="card-body">
+                {% if best_models.regression %}
+                    <p class="mb-1"><strong>{{ best_models.regression }}</strong></p>
+                    <p class="mb-0 small text-muted">Sélectionné automatiquement en fonction du RMSE</p>
+                {% else %}
+                    <p class="text-muted mb-0">Pas encore calculé</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4 mb-3">
+        <div class="card h-100">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-award"></i> Meilleur Modèle Classification</h5>
+            </div>
+            <div class="card-body">
+                {% if best_models.classification %}
+                    <p class="mb-1"><strong>{{ best_models.classification }}</strong></p>
+                    <p class="mb-0 small text-muted">Basé sur l'Accuracy la plus élevée</p>
+                {% else %}
+                    <p class="text-muted mb-0">Pas encore calculé</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-4">
+    <div class="col-lg-8 mb-3">
+        <div class="card h-100">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0"><i class="bi bi-gear"></i> Relancer l'entraînement</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="retrain">
+                    <div class="row mb-3 align-items-center">
+                        <div class="col-md-6">
+                            <label class="form-label">Répartition Train (%)</label>
+                            <input type="range" class="form-range" min="0.5" max="0.9" step="0.05"
+                                   name="train_ratio" value="{{ current_train_ratio|floatformat:2 }}">
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-0 text-muted">Valeur actuelle : <strong>{{ current_train_ratio|floatformat:2 }}</strong></p>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Régressions à exécuter</label>
+                            <select class="form-select" multiple name="regressors">
+                                {% for name in regression_choices %}
+                                <option value="{{ name }}" selected>{{ name }}</option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">Maintenir CTRL pour sélectionner plusieurs entrées.</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Classifieurs à exécuter</label>
+                            <select class="form-select" multiple name="classifiers">
+                                {% for name in classification_choices %}
+                                <option value="{{ name }}" selected>{{ name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-dark" type="submit">
+                        <i class="bi bi-cpu"></i> Relancer les calculs
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4 mb-3">
+        <div class="card h-100">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0"><i class="bi bi-check2-circle"></i> Préférences d'utilisation</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="set-preferred">
+                    <div class="mb-3">
+                        <label class="form-label">Régression retenue</label>
+                        <select class="form-select" name="preferred_regressor">
+                            <option value="">-- Choisir --</option>
+                            {% for name, metrics in results.regression.items %}
+                            <option value="{{ name }}" {% if preferred_regressor == name %}selected{% endif %}>{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Classification retenue</label>
+                        <select class="form-select" name="preferred_classifier">
+                            <option value="">-- Choisir --</option>
+                            {% for name, metrics in results.classification.items %}
+                            <option value="{{ name }}" {% if preferred_classifier == name %}selected{% endif %}>{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button class="btn btn-secondary w-100" type="submit">
+                        <i class="bi bi-save"></i> Sauvegarder
+                    </button>
+                </form>
+                <p class="small text-muted mt-3 mb-0">Ces préférences sont utilisées sur l'ensemble du back-office.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form method="get" class="row g-2 mb-4">
+    <input type="hidden" name="train_ratio" value="{{ current_train_ratio }}">
+    <div class="col-md-4">
+        <label class="form-label">Analyser ce modèle de régression</label>
+        <select class="form-select" name="regressor">
+            <option value="">-- Tous --</option>
+            {% for name, metrics in results.regression.items %}
+            <option value="{{ name }}" {% if selected_regressor == name %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label">Analyser ce modèle de classification</label>
+        <select class="form-select" name="classifier">
+            <option value="">-- Tous --</option>
+            {% for name, metrics in results.classification.items %}
+            <option value="{{ name }}" {% if selected_classifier == name %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-4 d-flex align-items-end">
+        <button class="btn btn-outline-primary w-100" type="submit">
+            <i class="bi bi-search"></i> Actualiser la sélection
+        </button>
+    </div>
+</form>
+
+<!-- Modèles de Régression -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4><i class="bi bi-calculator"></i> Modèles de Régression</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>RMSE (Root Mean Squared Error)</h5>
+                        <canvas id="regressionRMSEChart"></canvas>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>R² Score</h5>
+                        <canvas id="regressionR2Chart"></canvas>
+                    </div>
+                </div>
+                <hr>
+                <div class="table-responsive mt-3">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Modèle</th>
+                                <th>RMSE</th>
+                                <th>RSE</th>
+                                <th>R²</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for model, metrics in results.regression.items %}
+                            <tr class="{% if model == best_models.regression %}table-success{% elif model == selected_regressor %}table-info{% endif %}">
+                                <td><strong>{{ model }}</strong></td>
+                                <td>{{ metrics.RMSE|floatformat:4 }}</td>
+                                <td>{{ metrics.RSE|floatformat:4 }}</td>
+                                <td><span class="badge bg-success">{{ metrics.R2|floatformat:4 }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modèles de Classification -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h4><i class="bi bi-diagram-3"></i> Modèles de Classification</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <h5>Accuracy</h5>
+                        <canvas id="classificationAccuracyChart"></canvas>
+                    </div>
+                    <div class="col-md-4">
+                        <h5>F1 Score</h5>
+                        <canvas id="classificationF1Chart"></canvas>
+                    </div>
+                    <div class="col-md-4">
+                        <h5>Recall</h5>
+                        <canvas id="classificationRecallChart"></canvas>
+                    </div>
+                </div>
+                <hr>
+                <div class="table-responsive mt-3">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Modèle</th>
+                                <th>Accuracy</th>
+                                <th>F1 Score</th>
+                                <th>Recall</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for model, metrics in results.classification.items %}
+                            <tr class="{% if model == best_models.classification %}table-success{% elif model == selected_classifier %}table-info{% endif %}">
+                                <td><strong>{{ model }}</strong></td>
+                                <td><span class="badge bg-primary">{{ metrics.Accuracy|floatformat:4 }}</span></td>
+                                <td><span class="badge bg-info">{{ metrics.F1|floatformat:4 }}</span></td>
+                                <td><span class="badge bg-warning">{{ metrics.Recall|floatformat:4 }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if selected_reg_metrics or selected_clf_metrics %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Détails des modèles sélectionnés</h5>
+            </div>
+            <div class="card-body row">
+                {% if selected_reg_metrics %}
+                <div class="col-md-6">
+                    <h6 class="text-primary">{{ selected_regressor }}</h6>
+                    <ul class="mb-0">
+                        <li>RMSE : {{ selected_reg_metrics.RMSE|floatformat:4 }}</li>
+                        <li>RSE : {{ selected_reg_metrics.RSE|floatformat:4 }}</li>
+                        <li>R² : {{ selected_reg_metrics.R2|floatformat:4 }}</li>
+                    </ul>
+                </div>
+                {% endif %}
+                {% if selected_clf_metrics %}
+                <div class="col-md-6">
+                    <h6 class="text-success">{{ selected_classifier }}</h6>
+                    <ul class="mb-0">
+                        <li>Accuracy : {{ selected_clf_metrics.Accuracy|floatformat:4 }}</li>
+                        <li>F1 Score : {{ selected_clf_metrics.F1|floatformat:4 }}</li>
+                        <li>Recall : {{ selected_clf_metrics.Recall|floatformat:4 }}</li>
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Statut des modèles -->
+{% if models_path_exists %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="alert alert-info">
+            <h5><i class="bi bi-info-circle"></i> Statut des artefacts ML</h5>
+            <p class="mb-2">Tous les modèles et graphiques sont sauvegardés dans <code>{{ artifacts_dir }}</code>.</p>
+            <p class="mb-2">Graphiques générés :
+                Régression {% if plots_info.regression %}✅{% else %}❌{% endif %} |
+                Classification {% if plots_info.classification %}✅{% else %}❌{% endif %}
+            </p>
+            <h6>Catalogue de modèles :</h6>
+            <ul class="mb-0">
+                {% for name, status in available_models.items %}
+                <li>{{ name }} : {% if status %}✅ calculé{% else %}❌ manquant{% endif %}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Informations sur les algorithmes -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-info-circle"></i> Algorithmes Implémentés</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Régression:</h6>
+                        <ul>
+                            <li>Régression Linéaire</li>
+                            <li>Régression Polynomiale</li>
+                            <li>Lasso Regression</li>
+                            <li>Random Forest Regressor</li>
+                            <li>XGBoost Regressor</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Classification:</h6>
+                        <ul>
+                            <li>KNN (K-Nearest Neighbors)</li>
+                            <li>Decision Tree</li>
+                            <li>Random Forest Classifier</li>
+                            <li>XGBoost Classifier</li>
+                            <li>SVM (Support Vector Machine)</li>
+                        </ul>
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Clustering:</h6>
+                        <ul>
+                            <li>KMeans</li>
+                            <li>DBSCAN</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Techniques:</h6>
+                        <ul>
+                            <li>PCA (Principal Component Analysis)</li>
+                            <li>Feature Engineering</li>
+                            <li>Normalisation/Standardisation</li>
+                            <li>Encodage (Label, One-Hot)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Régression RMSE
+    const rmseCtx = document.getElementById('regressionRMSEChart').getContext('2d');
+    new Chart(rmseCtx, {
+        type: 'bar',
+        data: {
+            labels: [{% for model in results.regression.keys %}'{{ model }}',{% endfor %}],
+            datasets: [{
+                label: 'RMSE',
+                data: [{% for model, metrics in results.regression.items %}{{ metrics.RMSE }},{% endfor %}],
+                backgroundColor: 'rgba(255, 99, 132, 0.6)',
+                borderColor: 'rgba(255, 99, 132, 1)',
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+
+    // Régression R²
+    const r2Ctx = document.getElementById('regressionR2Chart').getContext('2d');
+    new Chart(r2Ctx, {
+        type: 'bar',
+        data: {
+            labels: [{% for model in results.regression.keys %}'{{ model }}',{% endfor %}],
+            datasets: [{
+                label: 'R² Score',
+                data: [{% for model, metrics in results.regression.items %}{{ metrics.R2 }},{% endfor %}],
+                backgroundColor: 'rgba(54, 162, 235, 0.6)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true, max: 1 } }
+        }
+    });
+
+    // Classification Accuracy
+    const accCtx = document.getElementById('classificationAccuracyChart').getContext('2d');
+    new Chart(accCtx, {
+        type: 'bar',
+        data: {
+            labels: [{% for model in results.classification.keys %}'{{ model }}',{% endfor %}],
+            datasets: [{
+                label: 'Accuracy',
+                data: [{% for model, metrics in results.classification.items %}{{ metrics.Accuracy }},{% endfor %}],
+                backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                borderColor: 'rgba(75, 192, 192, 1)',
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true, max: 1 } }
+        }
+    });
+
+    // Classification F1
+    const f1Ctx = document.getElementById('classificationF1Chart').getContext('2d');
+    new Chart(f1Ctx, {
+        type: 'bar',
+        data: {
+            labels: [{% for model in results.classification.keys %}'{{ model }}',{% endfor %}],
+            datasets: [{
+                label: 'F1 Score',
+                data: [{% for model, metrics in results.classification.items %}{{ metrics.F1 }},{% endfor %}],
+                backgroundColor: 'rgba(153, 102, 255, 0.6)',
+                borderColor: 'rgba(153, 102, 255, 1)',
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true, max: 1 } }
+        }
+    });
+
+    // Classification Recall
+    const recCtx = document.getElementById('classificationRecallChart').getContext('2d');
+    new Chart(recCtx, {
+        type: 'bar',
+        data: {
+            labels: [{% for model in results.classification.keys %}'{{ model }}',{% endfor %}],
+            datasets: [{
+                label: 'Recall',
+                data: [{% for model, metrics in results.classification.items %}{{ metrics.Recall }},{% endfor %}],
+                backgroundColor: 'rgba(255, 206, 86, 0.6)',
+                borderColor: 'rgba(255, 206, 86, 1)',
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true, max: 1 } }
+        }
+    });
+</script>
+{% endblock %}
+

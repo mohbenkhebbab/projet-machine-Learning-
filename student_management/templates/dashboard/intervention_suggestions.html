@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block title %}Suggestions d'Interventions IA{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-lightbulb"></i> Suggestions d'Interventions IA</h2>
+        <p class="text-muted">Interventions suggérées par l'IA pour les étudiants à risque</p>
+        <hr>
+    </div>
+</div>
+
+<!-- Filtres -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <form method="GET" class="row">
+                    <div class="col-md-4">
+                        <label class="form-label">Filtrer par Priorité</label>
+                        <select name="priority" class="form-select">
+                            <option value="">Toutes</option>
+                            <option value="urgent" {% if current_filter == 'urgent' %}selected{% endif %}>Urgente</option>
+                            <option value="high" {% if current_filter == 'high' %}selected{% endif %}>Haute</option>
+                            <option value="medium" {% if current_filter == 'medium' %}selected{% endif %}>Moyenne</option>
+                            <option value="low" {% if current_filter == 'low' %}selected{% endif %}>Basse</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary">Filtrer</button>
+                        <a href="{% url 'dashboard:intervention_suggestions' %}" class="btn btn-secondary ms-2">Réinitialiser</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Suggestions -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-list-ul"></i> Suggestions ({{ suggestions.count }})</h5>
+            </div>
+            <div class="card-body">
+                {% if suggestions %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Étudiant</th>
+                                <th>Type d'Intervention</th>
+                                <th>Priorité</th>
+                                <th>Raison</th>
+                                <th>Date Suggérée</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for suggestion in suggestions %}
+                            <tr>
+                                <td>{{ suggestion.student.student_id }}</td>
+                                <td>{{ suggestion.get_intervention_type_display }}</td>
+                                <td>
+                                    <span class="badge bg-{% if suggestion.priority == 'urgent' %}danger{% elif suggestion.priority == 'high' %}warning{% elif suggestion.priority == 'medium' %}info{% else %}secondary{% endif %}">
+                                        {{ suggestion.get_priority_display }}
+                                    </span>
+                                </td>
+                                <td>{{ suggestion.reason|truncatewords:15 }}</td>
+                                <td>{{ suggestion.suggested_date|date:"d/m/Y"|default:"-" }}</td>
+                                <td>
+                                    <form method="POST" action="{% url 'dashboard:approve_intervention' suggestion.id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-success">
+                                            <i class="bi bi-check"></i> Approuver
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{% url 'dashboard:reject_intervention' suggestion.id %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-danger">
+                                            <i class="bi bi-x"></i> Rejeter
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted text-center">Aucune suggestion pour le moment.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+

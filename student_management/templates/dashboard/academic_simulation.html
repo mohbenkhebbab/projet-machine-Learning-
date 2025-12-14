@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+
+{% block title %}Simulation Académique{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-graph-up-arrow"></i> Simulation Académique</h2>
+        <p class="text-muted">Évaluez l'impact de changements académiques avec ML prédictif</p>
+        <hr>
+    </div>
+</div>
+
+<!-- Formulaire de simulation -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="bi bi-sliders"></i> Créer une Simulation</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Étudiant</label>
+                        <select name="student_id" class="form-select" required>
+                            <option value="">Sélectionner un étudiant</option>
+                            {% for student in students %}
+                            <option value="{{ student.id }}">{{ student.student_id }} - {{ student.user.get_full_name|default:student.user.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Type de Simulation</label>
+                        <select name="simulation_type" class="form-select" id="simulationType" required>
+                            <option value="schedule_change">Changement d'Horaires</option>
+                            <option value="study_hours_increase">Augmentation Heures d'Étude</option>
+                            <option value="course_addition">Ajout de Cours</option>
+                            <option value="intervention">Intervention</option>
+                        </select>
+                    </div>
+                    <div id="parametersDiv">
+                        <!-- Paramètres dynamiques selon le type -->
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-play-circle"></i> Lancer la Simulation
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5><i class="bi bi-info-circle"></i> Types de Simulations</h5>
+            </div>
+            <div class="card-body">
+                <ul class="small">
+                    <li><strong>Changement d'Horaires:</strong> Impact sur la présence et les scores</li>
+                    <li><strong>Augmentation Heures d'Étude:</strong> Impact sur les performances</li>
+                    <li><strong>Ajout de Cours:</strong> Impact d'un cours supplémentaire</li>
+                    <li><strong>Intervention:</strong> Impact d'une intervention (soutien, motivation)</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Simulations récentes -->
+{% if recent_simulations %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-clock-history"></i> Simulations Récentes</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Étudiant</th>
+                                <th>Type</th>
+                                <th>Score Actuel</th>
+                                <th>Score Prédit</th>
+                                <th>Changement</th>
+                                <th>Confiance</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sim in recent_simulations %}
+                            <tr>
+                                <td>
+                                    {% if sim.student %}
+                                        {{ sim.student.student_id }}
+                                    {% else %}
+                                        Groupe
+                                    {% endif %}
+                                </td>
+                                <td>{{ sim.get_simulation_type_display }}</td>
+                                <td>{{ sim.predicted_impact.current_score }}%</td>
+                                <td>
+                                    <span class="badge bg-{% if sim.predicted_impact.score_change > 0 %}success{% elif sim.predicted_impact.score_change < 0 %}danger{% else %}secondary{% endif %}">
+                                        {{ sim.predicted_impact.predicted_score }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{% if sim.predicted_impact.score_change > 0 %}success{% elif sim.predicted_impact.score_change < 0 %}danger{% else %}secondary{% endif %}">
+                                        {% if sim.predicted_impact.score_change > 0 %}+{% endif %}{{ sim.predicted_impact.score_change }}%
+                                    </span>
+                                </td>
+                                <td>{{ sim.confidence }}%</td>
+                                <td>{{ sim.created_at|date:"d/m/Y H:i" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('simulationType').addEventListener('change', function() {
+        const type = this.value;
+        const paramsDiv = document.getElementById('parametersDiv');
+        
+        if (type === 'study_hours_increase') {
+            paramsDiv.innerHTML = `
+                <div class="mb-3">
+                    <label class="form-label">Heures supplémentaires par semaine</label>
+                    <input type="number" name="hours" class="form-control" value="5" min="1" max="20" required>
+                </div>
+            `;
+        } else if (type === 'intervention') {
+            paramsDiv.innerHTML = `
+                <div class="mb-3">
+                    <label class="form-label">Type d'Intervention</label>
+                    <select name="intervention_type" class="form-select" required>
+                        <option value="support">Séance de Soutien</option>
+                        <option value="motivation">Session de Motivation</option>
+                    </select>
+                </div>
+            `;
+        } else {
+            paramsDiv.innerHTML = '';
+        }
+    });
+    
+    // Déclencher au chargement
+    document.getElementById('simulationType').dispatchEvent(new Event('change'));
+</script>
+{% endblock %}
+
+
+
+

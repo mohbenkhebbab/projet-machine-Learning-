@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}Prédictions Avancées IA{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-graph-up-arrow"></i> Prédictions Avancées IA</h2>
+        <p class="text-muted">Analyse prédictive complète de vos performances futures</p>
+        <hr>
+    </div>
+</div>
+
+<!-- Prédiction principale -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-primary">
+            <div class="card-body text-center">
+                <h1 class="display-4">{{ prediction.predicted_exam_score }}</h1>
+                <p class="mb-0">Score Prévu au Prochain Examen</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-danger">
+            <div class="card-body text-center">
+                <h1 class="display-4">{{ prediction.dropout_risk }}%</h1>
+                <p class="mb-0">Risque de Décrochage</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-info">
+            <div class="card-body text-center">
+                <h1 class="display-4">{{ prediction.confidence }}%</h1>
+                <p class="mb-0">Niveau de Confiance</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Matières à risque -->
+{% if prediction.failure_risk_subjects %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-warning">
+            <div class="card-header bg-warning text-white">
+                <h5><i class="bi bi-exclamation-triangle"></i> Matières à Risque d'Échec</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for subject, score in prediction.failure_risk_subjects.items %}
+                    <div class="col-md-3 mb-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6>{{ subject }}</h6>
+                                <p class="mb-0">Moyenne: <strong>{{ score }}%</strong></p>
+                                <div class="progress mt-2">
+                                    <div class="progress-bar bg-danger" role="progressbar" style="width: {{ score }}%">
+                                        {{ score }}%
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Recommandations -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card border-success">
+            <div class="card-header bg-success text-white">
+                <h5><i class="bi bi-lightbulb"></i> Recommandations Personnalisées</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group">
+                    {% for rec in prediction.recommendations %}
+                    <li class="list-group-item">
+                        <i class="bi bi-check-circle text-success"></i> {{ rec }}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Historique -->
+{% if previous_predictions %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-clock-history"></i> Historique des Prédictions</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Score Prévu</th>
+                                <th>Risque Décrochage</th>
+                                <th>Confiance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pred in previous_predictions %}
+                            <tr>
+                                <td>{{ pred.created_at|date:"d/m/Y H:i" }}</td>
+                                <td>
+                                    <span class="badge bg-{% if pred.predicted_exam_score >= 80 %}success{% elif pred.predicted_exam_score >= 70 %}warning{% else %}danger{% endif %}">
+                                        {{ pred.predicted_exam_score }}%
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{% if pred.dropout_risk < 30 %}success{% elif pred.dropout_risk < 60 %}warning{% else %}danger{% endif %}">
+                                        {{ pred.dropout_risk }}%
+                                    </span>
+                                </td>
+                                <td>{{ pred.confidence }}%</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+
+
+
+

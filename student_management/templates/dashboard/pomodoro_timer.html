@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+
+{% block title %}Timer Pomodoro{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-clock-history"></i> Timer Pomodoro</h2>
+        <p class="text-muted">Technique de gestion du temps : 25 minutes de travail concentré + 5 minutes de pause</p>
+        <hr>
+    </div>
+</div>
+
+<!-- Statistiques -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <h5 class="card-title">Sessions Complétées</h5>
+                <h2>{{ total_sessions }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <h5 class="card-title">Minutes Étudiées</h5>
+                <h2>{{ total_minutes }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <h5 class="card-title">Heures Étudiées</h5>
+                <h2>{{ total_hours }}h</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Timer Pomodoro -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4><i class="bi bi-stopwatch"></i> Timer Pomodoro</h4>
+            </div>
+            <div class="card-body text-center">
+                <div class="mb-4">
+                    <div id="timer-display" class="display-1 fw-bold text-primary" style="font-family: 'Courier New', monospace;">
+                        25:00
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="subject" class="form-label">Matière / Sujet</label>
+                    <input type="text" class="form-control" id="subject" placeholder="Ex: Mathématiques, Python, etc.">
+                </div>
+                
+                <div class="mb-4">
+                    <button id="start-btn" class="btn btn-success btn-lg me-2">
+                        <i class="bi bi-play-fill"></i> Démarrer
+                    </button>
+                    <button id="pause-btn" class="btn btn-warning btn-lg me-2" disabled>
+                        <i class="bi bi-pause-fill"></i> Pause
+                    </button>
+                    <button id="stop-btn" class="btn btn-danger btn-lg" disabled>
+                        <i class="bi bi-stop-fill"></i> Arrêter
+                    </button>
+                </div>
+                
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> 
+                    <strong>Technique Pomodoro :</strong> 25 minutes de travail concentré, puis 5 minutes de pause. 
+                    Après 4 pomodoros, prenez une pause de 15-30 minutes.
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-list-check"></i> Sessions Récentes</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_sessions %}
+                <div class="list-group">
+                    {% for session in recent_sessions %}
+                    <div class="list-group-item">
+                        <div class="d-flex w-100 justify-content-between">
+                            <h6 class="mb-1">{{ session.subject|default:"Sans sujet" }}</h6>
+                            <small>{{ session.start_time|date:"d/m H:i" }}</small>
+                        </div>
+                        <p class="mb-1">
+                            <span class="badge {% if session.completed %}bg-success{% else %}bg-secondary{% endif %}">
+                                {{ session.duration }} min
+                            </span>
+                            {% if session.completed %}
+                            <span class="badge bg-success">Complété</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">Aucune session enregistrée</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let timerInterval;
+let timeLeft = 25 * 60; // 25 minutes en secondes
+let isRunning = false;
+let isPaused = false;
+
+const timerDisplay = document.getElementById('timer-display');
+const startBtn = document.getElementById('start-btn');
+const pauseBtn = document.getElementById('pause-btn');
+const stopBtn = document.getElementById('stop-btn');
+
+function formatTime(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
+
+function updateDisplay() {
+    timerDisplay.textContent = formatTime(timeLeft);
+    
+    // Changement de couleur selon le temps restant
+    if (timeLeft <= 300) { // 5 minutes
+        timerDisplay.className = 'display-1 fw-bold text-danger';
+    } else if (timeLeft <= 600) { // 10 minutes
+        timerDisplay.className = 'display-1 fw-bold text-warning';
+    } else {
+        timerDisplay.className = 'display-1 fw-bold text-primary';
+    }
+}
+
+function startTimer() {
+    if (isPaused) {
+        isPaused = false;
+    }
+    isRunning = true;
+    startBtn.disabled = true;
+    pauseBtn.disabled = false;
+    stopBtn.disabled = false;
+    
+    timerInterval = setInterval(() => {
+        if (timeLeft > 0) {
+            timeLeft--;
+            updateDisplay();
+        } else {
+            clearInterval(timerInterval);
+            isRunning = false;
+            timerDisplay.className = 'display-1 fw-bold text-success';
+            timerDisplay.textContent = 'TERMINÉ!';
+            
+            // Notification sonore (si autorisé)
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification('Pomodoro terminé!', {
+                    body: 'Prenez une pause de 5 minutes.',
+                    icon: '/static/favicon.ico'
+                });
+            }
+            
+            // Demander si on veut sauvegarder
+            if (confirm('Pomodoro terminé! Voulez-vous sauvegarder cette session?')) {
+                saveSession(true);
+            }
+            
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            stopBtn.disabled = true;
+        }
+    }, 1000);
+}
+
+function pauseTimer() {
+    clearInterval(timerInterval);
+    isRunning = false;
+    isPaused = true;
+    startBtn.disabled = false;
+    pauseBtn.disabled = true;
+}
+
+function stopTimer() {
+    clearInterval(timerInterval);
+    isRunning = false;
+    isPaused = false;
+    
+    if (confirm('Voulez-vous sauvegarder cette session?')) {
+        const completed = timeLeft === 0;
+        saveSession(completed);
+    }
+    
+    timeLeft = 25 * 60;
+    updateDisplay();
+    startBtn.disabled = false;
+    pauseBtn.disabled = true;
+    stopBtn.disabled = true;
+}
+
+function saveSession(completed) {
+    const subject = document.getElementById('subject').value;
+    const duration = 25 - Math.floor(timeLeft / 60);
+    
+    fetch('{% url "dashboard:save_pomodoro_session" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: `duration=${duration}&subject=${encodeURIComponent(subject)}&completed=${completed}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(data.message);
+            location.reload();
+        }
+    })
+    .catch(error => {
+        console.error('Erreur:', error);
+    });
+}
+
+// Demander permission pour les notifications
+if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+}
+
+startBtn.addEventListener('click', startTimer);
+pauseBtn.addEventListener('click', pauseTimer);
+stopBtn.addEventListener('click', stopTimer);
+
+updateDisplay();
+</script>
+{% endblock %}
+
+

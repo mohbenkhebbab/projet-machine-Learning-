@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}Prédictions de Performance{% endblock %}
+
+{% block extra_css %}
+<style>
+    .prediction-card {
+        border-left: 5px solid;
+        transition: transform 0.2s;
+    }
+    .prediction-card:hover {
+        transform: translateY(-5px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-graph-up-arrow"></i> Prédictions de Performance</h2>
+        <p class="text-muted">Analysez vos performances futures basées sur vos données historiques</p>
+        <hr>
+    </div>
+</div>
+
+{% if prediction %}
+<!-- Prédiction actuelle -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card prediction-card border-primary">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="bi bi-cpu"></i> Prédiction Actuelle</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center mb-3">
+                    <div class="col-md-6">
+                        <h1 class="display-4 text-primary">{{ predicted_score }}</h1>
+                        <p class="text-muted">Score Prédit</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h1 class="display-4 text-info">{{ confidence }}%</h1>
+                        <p class="text-muted">Niveau de Confiance</p>
+                    </div>
+                </div>
+                <div class="progress mb-3" style="height: 30px;">
+                    <div class="progress-bar bg-{% if predicted_score >= 80 %}success{% elif predicted_score >= 70 %}warning{% else %}danger{% endif %}" 
+                         role="progressbar" style="width: {{ predicted_score }}%">
+                        {{ predicted_score }}%
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5><i class="bi bi-info-circle"></i> Facteurs Clés</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <strong>Moyenne Actuelle:</strong><br>
+                        <span class="badge bg-primary">{{ factors.moyenne_actuelle }}%</span>
+                    </li>
+                    <li class="mb-2">
+                        <strong>Tendance:</strong><br>
+                        <span class="badge bg-{% if factors.tendance == 'positive' %}success{% elif factors.tendance == 'négative' %}danger{% else %}secondary{% endif %}">
+                            {{ factors.tendance|capfirst }}
+                        </span>
+                    </li>
+                    <li class="mb-2">
+                        <strong>Taux de Présence:</strong><br>
+                        <span class="badge bg-success">{{ factors.taux_presence }}%</span>
+                    </li>
+                    <li class="mb-2">
+                        <strong>Heures d'Étude:</strong><br>
+                        <span class="badge bg-info">{{ factors.heures_etude }}h</span>
+                    </li>
+                    <li>
+                        <strong>Nombre d'Examens:</strong><br>
+                        <span class="badge bg-secondary">{{ factors.nombre_examens }}</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Prédictions précédentes -->
+{% if previous_predictions %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-clock-history"></i> Historique des Prédictions</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Score Prédit</th>
+                                <th>Confiance</th>
+                                <th>Tendance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pred in previous_predictions %}
+                            <tr>
+                                <td>{{ pred.created_at|date:"d/m/Y H:i" }}</td>
+                                <td>
+                                    <span class="badge bg-{% if pred.predicted_score >= 80 %}success{% elif pred.predicted_score >= 70 %}warning{% else %}danger{% endif %}">
+                                        {{ pred.predicted_score }}%
+                                    </span>
+                                </td>
+                                <td>{{ pred.confidence }}%</td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ pred.factors.tendance|capfirst }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% else %}
+<div class="row">
+    <div class="col-12">
+        <div class="alert alert-info">
+            <h5><i class="bi bi-info-circle"></i> Pas encore de données</h5>
+            <p>Nous avons besoin de plus de données pour générer une prédiction. Continuez à ajouter vos scores d'examens!</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+
+
+
+

@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+
+{% block title %}Coach Émotionnel IA{% endblock %}
+
+{% block extra_css %}
+<style>
+    .emotion-card {
+        border-left: 5px solid;
+        transition: transform 0.2s;
+    }
+    .emotion-card:hover {
+        transform: translateY(-5px);
+    }
+    .chat-container {
+        max-height: 500px;
+        overflow-y: auto;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-heart-pulse"></i> Coach Émotionnel IA</h2>
+        <p class="text-muted">Exprimez vos émotions et recevez un accompagnement personnalisé</p>
+        <hr>
+    </div>
+</div>
+
+<!-- Zone de saisie -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="bi bi-chat-dots"></i> Comment vous sentez-vous aujourd'hui?</h5>
+            </div>
+            <div class="card-body">
+                <form id="emotionForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <textarea class="form-control" id="emotionMessage" rows="4" 
+                                  placeholder="Ex: Je ne comprends rien à la physique, je suis stressé et je ne sais pas par où commencer..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send"></i> Analyser mes émotions
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Résultats de l'analyse -->
+<div id="analysisResults" style="display: none;">
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5><i class="bi bi-graph-up"></i> Émotions Détectées</h5>
+                </div>
+                <div class="card-body" id="emotionsDisplay">
+                    <!-- Rempli par JavaScript -->
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5><i class="bi bi-robot"></i> Réponse du Coach IA</h5>
+                </div>
+                <div class="card-body">
+                    <div id="aiResponse" style="white-space: pre-line;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Plan d'action -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-warning text-white">
+                    <h5><i class="bi bi-list-check"></i> Plan d'Action Personnalisé</h5>
+                </div>
+                <div class="card-body" id="actionPlan">
+                    <!-- Rempli par JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Historique -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-clock-history"></i> Historique des Analyses</h5>
+            </div>
+            <div class="card-body">
+                {% if analyses %}
+                <div class="list-group">
+                    {% for analysis in analyses %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h6>{{ analysis.message|truncatewords:10 }}</h6>
+                                <small class="text-muted">{{ analysis.created_at|date:"d/m/Y H:i" }}</small>
+                            </div>
+                            <div>
+                                <span class="badge bg-{% if analysis.sentiment_score > 0 %}success{% elif analysis.sentiment_score < 0 %}danger{% else %}secondary{% endif %}">
+                                    Sentiment: {{ analysis.sentiment_score|floatformat:2 }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted">Aucune analyse pour le moment.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('emotionForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const message = document.getElementById('emotionMessage').value;
+        if (!message.trim()) {
+            alert('Veuillez entrer un message');
+            return;
+        }
+        
+        const formData = new FormData();
+        formData.append('message', message);
+        formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+        
+        fetch('{% url "dashboard:analyze_emotion" %}', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Afficher les émotions
+                const emotionsHtml = Object.entries(data.emotions).map(([emotion, score]) => {
+                    const color = score > 50 ? 'danger' : score > 30 ? 'warning' : 'success';
+                    return `
+                        <div class="mb-2">
+                            <strong>${emotion.replace('_', ' ').toUpperCase()}:</strong>
+                            <div class="progress">
+                                <div class="progress-bar bg-${color}" role="progressbar" style="width: ${score}%">
+                                    ${score}%
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                document.getElementById('emotionsDisplay').innerHTML = emotionsHtml;
+                
+                // Afficher la réponse IA
+                document.getElementById('aiResponse').textContent = data.ai_response;
+                
+                // Afficher le plan d'action
+                const planHtml = `
+                    <h6>Actions Immédiates:</h6>
+                    <ul>${data.action_plan.immediate.map(a => `<li>${a}</li>`).join('')}</ul>
+                    <h6>Actions Court Terme:</h6>
+                    <ul>${data.action_plan.short_term.map(a => `<li>${a}</li>`).join('')}</ul>
+                    <h6>Ressources:</h6>
+                    <ul>${data.action_plan.resources.map(r => `<li>${r}</li>`).join('')}</ul>
+                `;
+                document.getElementById('actionPlan').innerHTML = planHtml;
+                
+                // Afficher les résultats
+                document.getElementById('analysisResults').style.display = 'block';
+                
+                // Réinitialiser le formulaire
+                document.getElementById('emotionMessage').value = '';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Une erreur est survenue');
+        });
+    });
+</script>
+{% endblock %}
+
+
+
+
+

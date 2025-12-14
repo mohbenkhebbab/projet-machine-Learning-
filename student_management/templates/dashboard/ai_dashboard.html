@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+
+{% block title %}Tableau de Bord IA{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-cpu"></i> Tableau de Bord IA</h2>
+        <p class="text-muted">Alertes automatiques et analyses intelligentes</p>
+        <hr>
+    </div>
+</div>
+
+<!-- Statistiques -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary">
+            <div class="card-body text-center">
+                <h1 class="display-4">{{ stats.total_students }}</h1>
+                <p class="mb-0">Total Étudiants</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body text-center">
+                <h1 class="display-4">{{ stats.performers }}</h1>
+                <p class="mb-0">⭐ Performants</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning">
+            <div class="card-body text-center">
+                <h1 class="display-4">{{ stats.fragile }}</h1>
+                <p class="mb-0">⚠️ Fragiles</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-danger">
+            <div class="card-body text-center">
+                <h1 class="display-4">{{ stats.high_risk }}</h1>
+                <p class="mb-0">🔥 Haut Risque</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alertes -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                <h5><i class="bi bi-bell"></i> Alertes Automatiques ({{ stats.unread_alerts }})</h5>
+                <a href="{% url 'dashboard:student_classifications' %}" class="btn btn-light btn-sm">
+                    Voir Classifications
+                </a>
+            </div>
+            <div class="card-body">
+                {% if alerts %}
+                <div class="list-group">
+                    {% for alert in alerts %}
+                    <div class="list-group-item list-group-item-{% if alert.severity == 'high' %}danger{% elif alert.severity == 'medium' %}warning{% else %}info{% endif %}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">
+                                    <span class="badge bg-{% if alert.severity == 'high' %}danger{% elif alert.severity == 'medium' %}warning{% else %}info{% endif %}">
+                                        {{ alert.get_severity_display }}
+                                    </span>
+                                    {{ alert.title }}
+                                </h6>
+                                <p class="mb-1">{{ alert.message }}</p>
+                                <small class="text-muted">{{ alert.created_at|date:"d/m/Y H:i" }}</small>
+                                {% if alert.affected_students.exists %}
+                                <div class="mt-2">
+                                    <strong>Étudiants concernés:</strong>
+                                    {% for student in alert.affected_students.all|slice:":5" %}
+                                    <span class="badge bg-secondary">{{ student.student_id }}</span>
+                                    {% endfor %}
+                                    {% if alert.affected_students.count > 5 %}
+                                    <span class="badge bg-secondary">+{{ alert.affected_students.count|add:"-5" }} autres</span>
+                                    {% endif %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <a href="{% url 'dashboard:mark_alert_read' alert.id %}" class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-check"></i> Marquer lu
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="text-muted text-center">Aucune alerte pour le moment. ✅</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Classifications récentes -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="bi bi-diagram-3"></i> Classifications Récentes</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Étudiant</th>
+                                <th>Catégorie</th>
+                                <th>Score de Risque</th>
+                                <th>Confiance</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for classification in classifications %}
+                            <tr>
+                                <td>{{ classification.student.student_id }}</td>
+                                <td>
+                                    <span class="badge bg-{% if classification.category == 'performer' %}success{% elif classification.category == 'fragile' %}warning{% else %}danger{% endif %}">
+                                        {{ classification.get_category_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="progress" style="height: 20px;">
+                                        <div class="progress-bar bg-{% if classification.risk_score < 30 %}success{% elif classification.risk_score < 60 %}warning{% else %}danger{% endif %}" 
+                                             role="progressbar" style="width: {{ classification.risk_score }}%">
+                                            {{ classification.risk_score }}%
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ classification.confidence }}%</td>
+                                <td>
+                                    <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#explanationModal{{ classification.id }}">
+                                        <i class="bi bi-info-circle"></i> Détails
+                                    </button>
+                                </td>
+                            </tr>
+                            
+                            <!-- Modal d'explication -->
+                            <div class="modal fade" id="explanationModal{{ classification.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Explication IA - {{ classification.student.student_id }}</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p><strong>Explication:</strong></p>
+                                            <p>{{ classification.explanation }}</p>
+                                            <hr>
+                                            <p><strong>Facteurs Clés:</strong></p>
+                                            <ul>
+                                                {% for key, value in classification.key_factors.items %}
+                                                <li><strong>{{ key }}:</strong> {{ value }}</li>
+                                                {% endfor %}
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+

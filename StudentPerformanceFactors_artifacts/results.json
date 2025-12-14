@@ -1,0 +1,90 @@
+{
+  "regression": {
+    "Linear Regression": {
+      "RMSE": 1.7629610543787984,
+      "RSE": 0.47560871679497785,
+      "R2": 0.7737963485086345
+    },
+    "Polynomial Regression (d=2)": {
+      "RMSE": 1.8976368740935248,
+      "RSE": 0.511941336644259,
+      "R2": 0.7379160678348895
+    },
+    "Lasso Regression": {
+      "RMSE": 1.8381920407006112,
+      "RSE": 0.49590440783073114,
+      "R2": 0.7540788182940519
+    },
+    "Random Forest Regressor": {
+      "RMSE": 2.227179598223955,
+      "RSE": 0.6008448275997199,
+      "R2": 0.6389854931466628
+    },
+    "XGBoost Regressor": {
+      "RMSE": 1.9479279466874926,
+      "RSE": 0.525508779012456,
+      "R2": 0.7238405231808376
+    },
+    "SVR (RBF)": {
+      "RMSE": 1.8238054083353534,
+      "RSE": 0.49202320595094695,
+      "R2": 0.757913164805752
+    }
+  },
+  "classification": {
+    "Logistic Regression": {
+      "Accuracy": 0.9828542612203732,
+      "Recall": 0.9538152610441767,
+      "F1": 0.9654471544715448
+    },
+    "KNN": {
+      "Accuracy": 0.8300554715078164,
+      "Recall": 0.40763052208835343,
+      "F1": 0.5464333781965006
+    },
+    "Decision Tree": {
+      "Accuracy": 0.8502269288956127,
+      "Recall": 0.6847389558232931,
+      "F1": 0.6966292134831461
+    },
+    "Random Forest": {
+      "Accuracy": 0.9132627332324761,
+      "Recall": 0.6847389558232931,
+      "F1": 0.7985948477751756
+    },
+    "XGBoost Classifier": {
+      "Accuracy": 0.9384770549672213,
+      "Recall": 0.821285140562249,
+      "F1": 0.8702127659574468
+    },
+    "SVM (RBF)": {
+      "Accuracy": 0.9596570852244075,
+      "Recall": 0.8654618473895582,
+      "F1": 0.9150743099787686
+    }
+  },
+  "best_models": {
+    "regression": "Linear Regression",
+    "classification": "Logistic Regression"
+  },
+  "dataset": {
+    "rows": 6607,
+    "features": 30,
+    "train_ratio": 0.7,
+    "test_ratio": 0.3
+  },
+  "artifacts": {
+    "model_linear_regression": "C:\\Users\\MSI\\student_performance_project\\StudentPerformanceFactors_artifacts\\models\\linear_regression.pkl",
+    "model_polynomial_regression_d_2": "C:\\Users\\MSI\\student_performance_project\\StudentPerformanceFactors_artifacts\\models\\polynomial_regression_d_2.pkl",
+    "model_lasso_regression": "C:\\Users\\MSI\\student_performance_project\\StudentPerformanceFactors_artifacts\\models\\lasso_regression.pkl",
+    "model_random_forest_regressor": "C:\\Users\\MSI\\student_performance_project\\StudentPerformanceFactors_artifacts\\models\\random_forest_regressor.pkl",
+    "model_xgboost_regressor": "C:\\Users\\MSI\\student_performance_project\\StudentPerformanceFactors_artifacts\\models\\xgboost_regressor.pkl",
+    "model_svr_rbf": "C:\\Users\\MSI\\student_performance_project\\StudentPerformanceFactors_artifacts\\models\\svr_rbf.pkl",
+    "model_logistic_regression": "C:\\Users\\MSI\\student_performance_project\\StudentPerformanceFactors_artifacts\\models\\logistic_regression.pkl",
+    "model_knn": "C:\\Users\\MSI\\student_performance_project\\StudentPerformanceFactors_artifacts\\models\\knn.pkl",
+    "model_decision_tree": "C:\\Users\\MSI\\student_performance_project\\StudentPerformanceFactors_artifacts\\models\\decision_tree.pkl",
+    "model_random_forest": "C:\\Users\\MSI\\student_performance_project\\StudentPerformanceFactors_artifacts\\models\\random_forest.pkl",
+    "model_xgboost_classifier": "C:\\Users\\MSI\\student_performance_project\\StudentPerformanceFactors_artifacts\\models\\xgboost_classifier.pkl",
+    "model_svm_rbf": "C:\\Users\\MSI\\student_performance_project\\StudentPerformanceFactors_artifacts\\models\\svm_rbf.pkl"
+  }
+}

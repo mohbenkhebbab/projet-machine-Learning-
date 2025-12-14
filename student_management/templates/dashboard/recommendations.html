@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}Recommandations Personnalisées{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2><i class="bi bi-lightbulb"></i> Recommandations Personnalisées</h2>
+        <p class="text-muted">Conseils adaptés à votre profil pour améliorer vos performances</p>
+        <hr>
+    </div>
+</div>
+
+{% if recommendations %}
+<div class="row">
+    {% for rec in recommendations %}
+    <div class="col-md-6 mb-4">
+        <div class="card border-{{ rec.type }} h-100">
+            <div class="card-header bg-{{ rec.type }} text-white">
+                <h5><i class="bi {{ rec.icon }}"></i> {{ rec.title }}</h5>
+            </div>
+            <div class="card-body">
+                <p class="card-text">{{ rec.message }}</p>
+                {% if rec.action %}
+                <a href="{% url rec.action_url %}" class="btn btn-{{ rec.type }}">
+                    {{ rec.action }} <i class="bi bi-arrow-right"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="row">
+    <div class="col-12">
+        <div class="alert alert-success">
+            <h5><i class="bi bi-check-circle"></i> Excellent travail!</h5>
+            <p>Vous êtes sur la bonne voie! Continuez ainsi et vous recevrez de nouvelles recommandations au fur et à mesure.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Conseils généraux -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-secondary text-white">
+                <h5><i class="bi bi-book"></i> Conseils Généraux</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <div class="card border-info">
+                            <div class="card-body">
+                                <h6><i class="bi bi-clock text-info"></i> Gestion du Temps</h6>
+                                <p class="small mb-0">Utilisez la technique Pomodoro pour améliorer votre concentration et productivité.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card border-success">
+                            <div class="card-body">
+                                <h6><i class="bi bi-calendar-check text-success"></i> Assiduité</h6>
+                                <p class="small mb-0">Une présence régulière en cours est essentielle pour réussir.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="card border-warning">
+                            <div class="card-body">
+                                <h6><i class="bi bi-bullseye text-warning"></i> Objectifs</h6>
+                                <p class="small mb-0">Fixez-vous des objectifs clairs et mesurables pour rester motivé.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+
+
+
